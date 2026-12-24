@@ -1,0 +1,31 @@
+name: Build BakkesMod Plugin
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download BakkesMod SDK
+        shell: pwsh
+        run: |
+          $sdkParent = Join-Path $env:APPDATA "bakkesmod\bakkesmod"
+          New-Item -ItemType Directory -Force -Path $sdkParent | Out-Null
+          git clone --depth 1 https://github.com/bakkesmodorg/BakkesModSDK.git "$sdkParent\bakkesmodsdk"
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Build Release x64
+        shell: pwsh
+        run: |
+          msbuild "$PWD\BakkesPluginTemplate.vcxproj" /p:Configuration=Release /p:Platform=x64 /p:PreBuildEventUseInBuild=false /p:PostBuildEventUseInBuild=false /p:BakkesModPath="$env:APPDATA\bakkesmod\bakkesmod"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RLCoachSuite-dll
+          path: "**/*.dll"
+          if-no-files-found: error
